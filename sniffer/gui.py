@@ -12,6 +12,7 @@ Clicking a row shows that packet's layers and raw bytes underneath.
 """
 
 import queue
+import threading
 import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox, ttk
@@ -306,8 +307,9 @@ class SnifferWindow:
         # prn is called for every packet, in the background thread.
         # It only decodes and queues: it must not touch the window.
         # The packet itself is kept too, for the details panel.
+        self.ready = threading.Event()  # set once capture is running
         self.sniffer = AsyncSniffer(
-            iface=iface, store=False,
+            iface=iface, store=False, started_callback=self.ready.set,
             prn=lambda packet: self.queue.put((packet, decode(packet))))
         self.sniffer.start()
 
@@ -318,6 +320,8 @@ class SnifferWindow:
 
     def stop(self):
         if self.sniffer is not None:
+            # Stopping before capture has really begun would fail.
+            self.ready.wait(timeout=2)
             try:
                 self.sniffer.stop()
             except Exception:  # it had already failed; check_queue reports it
@@ -329,6 +333,7 @@ class SnifferWindow:
         self.update_status()
 
     def clear(self):
+        self.queue = queue.Queue()  # drop packets still waiting too
         self.packets.clear()
         self.redraw()
 
