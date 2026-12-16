@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Captures can contain private data. Never commit them.
+*.pcap
+*.pcapng
+
+# Editor extension settings, not part of the project.
+.qodo/
